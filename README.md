@@ -24,6 +24,8 @@ Other targets: `make test`, `make run` (runs from `build/` without installing), 
 - **Rules** are checked top to bottom; the first enabled match wins. Drag to reorder, use the checkbox to
   disable. *Test a URL* shows where a link would go.
 - The menu bar icon reopens the window.
+- Vivaldi workspaces can't be chosen from outside the browser. Route to the right Vivaldi profile here and let
+  Vivaldi's own workspace rules pick the workspace.
 
 ## Config file
 
@@ -69,7 +71,7 @@ Everything lives in `~/.config/switchyard/` (override with `SWITCHYARD_HOME`):
 | `rules[].openers` | Optional bundle IDs of apps the link must be clicked in. |
 | `rules[].rewrite` | Optional replacement for the part of the URL the pattern matched; `$1`, `$2` refer to capture groups. Use it to turn web links into app links (`zoommtg:`, `msteams:`). |
 | `rules[].target.app` | Bundle ID of the app to open. Find one with `osascript -e 'id of app "Google Chrome"'`. |
-| `rules[].target.profile` | Chromium profile directory (`Default`, `Profile 1`, …). The UI lists profiles by name. Works for Chrome, Edge, Brave, Vivaldi and Chromium. |
+| `rules[].target.profile` | Chromium profile directory (`Default`, `Profile 1`, …). The UI lists profiles by name. Works for Chrome, Edge, Brave, Vivaldi and Chromium. macOS protects Chrome's and Edge's data, so Switchyard can only list their profiles once allowed to access data from other apps; otherwise type the folder name (see `chrome://version` → Profile Path). |
 | `enabled`, `name`, `openers`, `rewrite`, `logHistory` | Optional. |
 
 Outlook/Teams Safe Links (`*.safelinks.protection.outlook.com`) are unwrapped for matching and logging, but

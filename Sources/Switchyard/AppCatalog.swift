@@ -72,21 +72,45 @@ final class AppCatalog {
         return icon
     }
 
+    func supportsProfiles(_ bundleID: String) -> Bool {
+        Self.chromiumDataDirectories[bundleID.lowercased()] != nil
+    }
+
+    /// Profiles from the browser's `Local State`. Empty for non-Chromium apps, and when the list can't be read.
     func profiles(for bundleID: String) -> [BrowserProfile] {
         if let cached = profileCache[bundleID] { return cached }
         var profiles: [BrowserProfile] = []
-        if let directory = Self.chromiumDataDirectories[bundleID.lowercased()] {
-            let file = FileManager.default.homeDirectoryForCurrentUser
-                .appending(path: "Library/Application Support/\(directory)/Local State")
-            if let data = try? Data(contentsOf: file),
-               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-               let cache = (json["profile"] as? [String: Any])?["info_cache"] as? [String: [String: Any]] {
-                profiles = cache.map { BrowserProfile(id: $0.key, name: $0.value["name"] as? String ?? $0.key) }
-                    .sorted { $0.id == "Default" || ($1.id != "Default" && $0.id.localizedStandardCompare($1.id) == .orderedAscending) }
-            }
+        if let file = localStateFile(for: bundleID),
+           let data = try? Data(contentsOf: file),
+           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let cache = (json["profile"] as? [String: Any])?["info_cache"] as? [String: [String: Any]] {
+            profiles = cache.map { BrowserProfile(id: $0.key, name: $0.value["name"] as? String ?? $0.key) }
+                .sorted { $0.id == "Default" || ($1.id != "Default" && $0.id.localizedStandardCompare($1.id) == .orderedAscending) }
         }
         profileCache[bundleID] = profiles
         return profiles
+    }
+
+    /// macOS protects some browsers' data (Chrome, Edge) behind the "access data from other apps" permission.
+    func profilesBlocked(for bundleID: String) -> Bool {
+        guard let file = localStateFile(for: bundleID) else { return false }
+        do {
+            _ = try FileHandle(forReadingFrom: file).close()
+            return false
+        } catch {
+            // FileHandle reports a denied read as fileWriteNoPermission.
+            return [.fileReadNoPermission, .fileWriteNoPermission].contains((error as? CocoaError)?.code)
+        }
+    }
+
+    func reloadProfiles(for bundleID: String) {
+        profileCache[bundleID] = nil
+    }
+
+    private func localStateFile(for bundleID: String) -> URL? {
+        Self.chromiumDataDirectories[bundleID.lowercased()].map {
+            FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Application Support/\($0)/Local State")
+        }
     }
 
     func describe(_ target: Target) -> String {
