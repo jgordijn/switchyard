@@ -47,7 +47,7 @@ struct HistoryView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        .sheet(item: $draft) { RuleEditor(draft: $0) }
+        .sheet(item: $draft) { RuleEditor(draft: $0).environment(state) }
     }
 
     private var filtered: [HistoryEntry] {
@@ -80,6 +80,7 @@ private struct DomainTable: View {
 
     var body: some View {
         let summaries = summarize(entries)
+        let catalog = state.catalog
         Table(summaries, selection: $selection) {
             TableColumn("Domain", value: \.id)
             TableColumn("Links") { Text("\($0.count)").monospacedDigit() }
@@ -87,7 +88,7 @@ private struct DomainTable: View {
             TableColumn("Last") { Text($0.latest.date, style: .relative) }
                 .width(110)
             TableColumn("From") { Text($0.openers.joined(separator: ", ")) }
-            TableColumn("Opened in") { OpenedIn(entry: $0.latest) }
+            TableColumn("Opened in") { OpenedIn(entry: $0.latest, catalog: catalog) }
         }
         .contextMenu(forSelectionType: String.self) { ids in
             if let summary = summaries.first(where: { ids.contains($0.id) }) {
@@ -122,6 +123,7 @@ private struct LinkTable: View {
     @State private var selection: Set<HistoryEntry.ID> = []
 
     var body: some View {
+        let catalog = state.catalog
         Table(entries, selection: $selection) {
             TableColumn("Time") { Text($0.date, format: .dateTime.day().month().hour().minute()) }
                 .width(110)
@@ -133,7 +135,7 @@ private struct LinkTable: View {
                     .truncationMode(.middle)
                     .help(entry.url)
             }
-            TableColumn("Opened in") { OpenedIn(entry: $0) }
+            TableColumn("Opened in") { OpenedIn(entry: $0, catalog: catalog) }
         }
         .contextMenu(forSelectionType: HistoryEntry.ID.self) { ids in
             if let entry = entries.first(where: { ids.contains($0.id) }) {
@@ -150,14 +152,15 @@ private struct LinkTable: View {
     }
 }
 
+/// Takes the catalog directly: table cells are measured before the environment reaches them.
 private struct OpenedIn: View {
-    @Environment(AppState.self) private var state
     let entry: HistoryEntry
+    let catalog: AppCatalog
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(nsImage: state.catalog.icon(for: entry.target.app))
-            Text(state.catalog.describe(entry.target))
+            Image(nsImage: catalog.icon(for: entry.target.app))
+            Text(catalog.describe(entry.target))
             if let rule = entry.rule {
                 Text("· \(rule)").foregroundStyle(.secondary)
             }

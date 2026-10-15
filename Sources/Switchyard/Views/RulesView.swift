@@ -25,7 +25,7 @@ struct RulesView: View {
             } else {
                 List {
                     ForEach(state.config.rules) { rule in
-                        RuleRow(rule: rule, onEdit: { draft = RuleDraft(rule: rule) })
+                        RuleRow(state: state, rule: rule, onEdit: { draft = RuleDraft(rule: rule) })
                             .contextMenu {
                                 Button("Edit…") { draft = RuleDraft(rule: rule) }
                                 Button("Duplicate") {
@@ -69,12 +69,13 @@ struct RulesView: View {
                 .padding(4)
             }
         }
-        .sheet(item: $draft) { RuleEditor(draft: $0) }
+        .sheet(item: $draft) { RuleEditor(draft: $0).environment(state) }
     }
 }
 
+/// Takes the state directly: list rows are measured before the environment reaches them.
 private struct RuleRow: View {
-    @Environment(AppState.self) private var state
+    let state: AppState
     let rule: Rule
     let onEdit: () -> Void
 
