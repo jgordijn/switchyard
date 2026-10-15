@@ -1,4 +1,5 @@
 APP := build/Switchyard.app
+ICON := build/AppIcon.icns
 INSTALL_DIR := $(HOME)/Applications
 
 .PHONY: build app install run test clean
@@ -6,11 +7,17 @@ INSTALL_DIR := $(HOME)/Applications
 build:
 	swift build -c release --product Switchyard
 
-app: build
+$(ICON): scripts/make-icon.swift
+	rm -rf build/AppIcon.iconset
+	swift scripts/make-icon.swift build/AppIcon.iconset
+	iconutil -c icns build/AppIcon.iconset -o $(ICON)
+
+app: build $(ICON)
 	rm -rf $(APP)
-	mkdir -p $(APP)/Contents/MacOS
+	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
 	cp .build/release/Switchyard $(APP)/Contents/MacOS/Switchyard
 	cp Resources/Info.plist $(APP)/Contents/Info.plist
+	cp $(ICON) $(APP)/Contents/Resources/AppIcon.icns
 	codesign --force --sign - $(APP)
 
 install: app
