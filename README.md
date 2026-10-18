@@ -13,7 +13,20 @@ make install     # builds, ad-hoc signs, copies to ~/Applications and launches
 Then open **Settings → Make Default…** and confirm the macOS prompt. Optionally turn on *Open at login*.
 The browser that was the default becomes the fallback ("When no rule matches, open in").
 
-Other targets: `make test`, `make run` (runs from `build/` without installing), `make clean`.
+On another Mac, install (or update to) the latest release without building:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/jgordijn/switchyard/main/scripts/install.sh | sh
+```
+
+Other targets: `make test`, `make run` (runs from `build/` without installing), `make release` (builds
+`build/Switchyard.app.zip`), `make clean`.
+
+## Releasing
+
+Push a version tag, e.g. `git tag v0.2.0 && git push origin v0.2.0`. GitHub Actions runs the tests, builds a
+universal (Apple Silicon and Intel) app stamped with that version and attaches `Switchyard.app.zip` to a
+GitHub Release.
 
 ## Using it
 
