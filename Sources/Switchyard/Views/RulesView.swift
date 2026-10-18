@@ -10,7 +10,7 @@ struct RulesView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("When no rule matches, open in")
-                TargetPicker(target: Binding(get: { state.config.defaultTarget }, set: state.setDefaultTarget))
+                TargetPicker(target: Binding(get: { state.config.defaultTarget }, set: { state.setDefaultTarget($0) }))
                     .labelsHidden()
                     .fixedSize()
                 Spacer()

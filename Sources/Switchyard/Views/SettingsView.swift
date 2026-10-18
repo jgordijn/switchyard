@@ -34,7 +34,7 @@ struct SettingsView: View {
                 if let loginError {
                     Text(loginError).foregroundStyle(.red)
                 }
-                Toggle("Keep a history of opened links", isOn: Binding(get: { state.config.logHistory }, set: state.setLogHistory))
+                Toggle("Keep a history of opened links", isOn: Binding(get: { state.config.logHistory }, set: { state.setLogHistory($0) }))
             }
 
             Section("Files") {
