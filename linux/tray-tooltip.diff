@@ -4,12 +4,12 @@
        cursorShape: Qt.PointingHandCursor
 -      onEntered: if (root.bar) root.bar.showTooltip(trayItemRoot, root.trayTooltip(modelData))
 -      onExited: if (root.bar) root.bar.hideTooltip(trayItemRoot)
-+      onEntered: if (root.bar && modelData.id !== "switchyard") root.bar.showTooltip(trayItemRoot, root.trayTooltip(modelData))
-+      onExited: if (root.bar && modelData.id !== "switchyard") root.bar.hideTooltip(trayItemRoot)
++      onEntered: if (root.bar && trayItemRoot.modelData.id !== "switchyard") root.bar.showTooltip(trayItemRoot, root.trayTooltip(trayItemRoot.modelData))
++      onExited: if (root.bar && trayItemRoot.modelData.id !== "switchyard") root.bar.hideTooltip(trayItemRoot)
        onPressed: function(mouse) {
          if (mouse.button === Qt.RightButton) {
 @@ -1013,3 +1013,3 @@
 -    readonly property bool tooltipHovered: visible && opacity > 0 && mouseArea.containsMouse
-+    readonly property bool tooltipHovered: modelData.id !== "switchyard" && visible && opacity > 0 && mouseArea.containsMouse
++    readonly property bool tooltipHovered: trayItemRoot.modelData.id !== "switchyard" && visible && opacity > 0 && mouseArea.containsMouse
    }
  }

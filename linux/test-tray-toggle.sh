@@ -71,7 +71,10 @@ Item {
  TestCase {
  name:"Switchyard"
  when:windowShown
- function init() {root.close()}
+ function init() {
+ root.close()
+ trayItemRoot.modelData={id:"switchyard",onlyMenu:true,menu:true,hasMenu:true}
+ }
  function test_tooltip_data() {
  return [{tag:"left",button:Qt.LeftButton},{tag:"right",button:Qt.RightButton}]
  }
@@ -98,7 +101,6 @@ Item {
  verify(root.tooltipShown)
  mouseMove(root,130,10)
  verify(!root.tooltipShown)
- trayItemRoot.modelData={id:"switchyard",onlyMenu:true,menu:true,hasMenu:true}
  }
  function test_left() {
  mouseClick(mouseArea,10,10)
