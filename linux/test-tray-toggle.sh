@@ -42,7 +42,7 @@ Path('tst_menu.qml').write_text('''import QtQuick
 import QtTest
 Item {
  id: root
- width:150; height:100
+ width:100; height:100
  property var bar: root
  property bool tooltipShown: false
  function trayTooltip(item) { return item.id }
@@ -56,7 +56,7 @@ Item {
 ''' + methods + '''
  Item {
  id:trayItemRoot
- width:100; height:100
+ anchors.fill:parent
  property var modelData: ({id:"switchyard",onlyMenu:true,menu:true,hasMenu:true})
  function displayMenu(mouse) { root.openTrayMenu(modelData,trayItemRoot,mouse) }
  MouseArea {
@@ -75,31 +75,33 @@ Item {
  root.close()
  trayItemRoot.modelData={id:"switchyard",onlyMenu:true,menu:true,hasMenu:true}
  }
+ // The offscreen backend does not reliably dispatch hover events.
+ // Emit the MouseArea signals directly to exercise the installed handlers.
  function test_tooltip_data() {
  return [{tag:"left",button:Qt.LeftButton},{tag:"right",button:Qt.RightButton}]
  }
  function test_tooltip(data) {
- mouseMove(root,130,10)
+ mouseArea.exited()
  verify(!root.tooltipShown)
- mouseMove(mouseArea,10,10)
+ mouseArea.entered()
  verify(!root.tooltipShown)
  mouseClick(mouseArea,10,10,data.button)
  verify(root.trayMenuOpen)
  verify(!root.tooltipShown)
- mouseMove(root,130,10)
- mouseMove(mouseArea,10,10)
+ mouseArea.exited()
+ mouseArea.entered()
  verify(!root.tooltipShown)
  root.close()
  verify(!root.tooltipShown)
- mouseMove(root,130,10)
+ mouseArea.exited()
  verify(!root.tooltipShown)
  }
  function test_other_icon() {
- mouseMove(root,130,10)
+ mouseArea.exited()
  trayItemRoot.modelData={id:"other"}
- mouseMove(mouseArea,10,10)
+ mouseArea.entered()
  verify(root.tooltipShown)
- mouseMove(root,130,10)
+ mouseArea.exited()
  verify(!root.tooltipShown)
  }
  function test_left() {
