@@ -1,0 +1,25 @@
+[package]
+name = "switchyard"
+version = "0.1.0"
+rust-version = "1.89"
+edition = "2021"
+publish = false
+
+[dependencies]
+anyhow = "1"
+gio = "0.18"
+glib = { version = "0.18", features = ["v2_66"] }
+gtk = "0.18"
+pcre2 = "0.2"
+serde_json = "1"
+tempfile = "3"
+
+[profile.dev]
+debug = 0
+
+[profile.release.package.gtk]
+opt-level = 1
+
+[[bin]]
+name = "switchyard-tray"
+path = "src/tray/main.rs"

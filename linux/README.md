@@ -9,8 +9,11 @@ through `omarchy-launch-browser` and follow your usual browser preference.
 
 Run this from the repository root in an Omarchy session with the standard
 per-user `omarchy-browser.desktop` launcher and a working user systemd instance.
-The Arch packages used are `python`, `python-gobject`, `gtk3`, `libdbusmenu-glib`,
-`libpsl` and `desktop-file-utils`. Run as your own user.
+Run as your own user.
+The installer builds both Rust binaries with Cargo. Install the Arch packages
+`rust` (1.89 or newer), `base-devel`, `gtk3`, `libdbusmenu-glib`, `libpsl`,
+`pcre2` and `desktop-file-utils`. The first build downloads the locked crates.
+The installed programs do not need Cargo or Python.
 
 ```sh
 ./linux/install.sh
@@ -52,8 +55,11 @@ Left-click or right-click the branching arrows to open the same menu.
   host, domain with subdomains, or a custom regular expression. Select a desktop
   app that accepts URLs. The new rule goes first.
 - **Regels** lets you edit, reorder, disable or delete rules. The first enabled
-  match wins. Double-click to edit. Custom patterns use Python regular expressions,
-  one per line, matched case-insensitively by default. Only use trusted patterns.
+  match wins. Double-click to edit. Custom patterns use PCRE2, one per line,
+  matched case-insensitively by default. Only use trusted patterns. The default
+  rule and generated scopes still work. Check custom Python patterns with
+  **Link testen** after upgrading. Python-specific syntax such as inline
+  `(?a)` and Unicode case matching can behave differently.
 - **Link testen** checks a URL without opening or logging it.
 
 Rules are read from `~/.config/switchyard/config.json` on each invocation.
@@ -74,7 +80,7 @@ set `"logHistory": false` in the configuration before opening links.
 ./linux/test-tray-toggle.sh
 ```
 
-The tests use temporary launchers and a simulated systemd command. The UI test
+The router tests require `jq`. They use temporary launchers and a simulated systemd command. The UI test
 also needs a graphical session and briefly opens GTK windows. The tray test
 requires Omarchy's installed tray widget and Qt 6's QML test runner. It uses
 a temporary clone and tests the click handlers offscreen.

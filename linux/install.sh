@@ -13,16 +13,11 @@ entry="$apps/omarchy-browser.desktop"
 backup="$config/omarchy-browser.desktop.bak"
 unit="$HOME/.config/systemd/user/switchyard-tray.service"
 
-for tool in omarchy-launch-browser systemctl desktop-file-validate update-desktop-database; do
+for tool in cargo omarchy-launch-browser systemctl desktop-file-validate update-desktop-database; do
     command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }
 done
-/usr/bin/python - <<'PY'
-import gi
-gi.require_version("Gtk", "3.0")
-gi.require_version("Dbusmenu", "0.4")
-from gi.repository import Gtk, GioUnix, Dbusmenu
-import switchyard_data
-PY
+target=${CARGO_TARGET_DIR:-target}
+cargo build --locked --release --bins --target-dir "$target"
 
 install -d "$bin" "$config"
 if grep -Fxq 'Exec=omarchy-launch-browser %U' "$entry"; then
@@ -39,8 +34,7 @@ desktop-file-validate "$tmp/omarchy-browser.desktop"
 if [[ ! -e $config/config.json ]]; then
     install -m600 config.json "$config/config.json"
 fi
-install -m644 switchyard_*.py "$bin/"
-install -m755 switchyard switchyard-tray "$bin/"
+install -m755 "$target/release/"{switchyard,switchyard-tray} "$bin/"
 install -Dm644 switchyard.svg "$HOME/.local/share/icons/hicolor/scalable/apps/switchyard.svg"
 install -Dm644 switchyard-tray.service "$unit"
 systemctl --user daemon-reload
