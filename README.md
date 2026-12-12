@@ -4,7 +4,9 @@ A tiny personal take on [Finicky](https://github.com/johnste/finicky): Switchyar
 browser and sends every link to the browser (or app) you choose, based on regex rules. It also logs every
 link that passes through, so you can see what you actually open and turn that into rules with a double-click.
 
-## Install
+For Omarchy, see the [Linux installation and usage guide](linux/README.md). The instructions below cover macOS.
+
+## Install on macOS
 
 ```sh
 make install     # builds, ad-hoc signs, copies to ~/Applications and launches

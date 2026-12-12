@@ -1,0 +1,92 @@
+#!/usr/bin/python
+"""Route external web links to installed desktop apps on Omarchy."""
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+from gi.repository import GioUnix, GLib
+
+import switchyard_data as data
+
+BROWSER = "omarchy-launch-browser"
+
+
+def destination(url, rules):
+    for rule in rules:
+        if not rule.get("enabled", True):
+            continue
+        if any(re.search(p, url, re.IGNORECASE | re.ASCII) for p in rule["patterns"]):
+            app_id = rule["target"]["app"]
+            if app_id == "omarchy-browser.desktop":
+                return None, rule
+            app = GioUnix.DesktopAppInfo.new(app_id)
+            return (app, rule) if app and app.supports_uris() else (None, None)
+    return None, None
+
+
+def main(args):
+    # Electron-based callers can otherwise make Tableau interpret the URL as a Node script.
+    os.environ.pop("ELECTRON_RUN_AS_NODE", None)
+    test = args[:1] == ["--test"]
+    if test:
+        args = args[1:]
+    try:
+        settings = data.config()
+        rules = settings["rules"]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"Switchyard: {error}", file=sys.stderr)
+        settings, rules = {}, []
+    source = {}
+    if args and not test and settings.get("logHistory", True):
+        from switchyard_source import detect
+
+        source = detect()
+    remaining, entries = [], []
+    for url in args:
+        if not re.match(r"^https?://", url, re.IGNORECASE | re.ASCII):
+            raise SystemExit("Expected an HTTP(S) URL")
+        entry = dict(
+            url=url, target={"app": BROWSER}, name="Omarchy", rule=None, **source
+        )
+        entries.append(entry)
+        try:
+            app, rule = destination(url, rules)
+            if test:
+                print(app.get_id() if app else BROWSER)
+                continue
+            if rule:
+                entry["rule"] = rule.get("name") or rule["target"]["app"]
+            if app and app.launch_uris([url], None):
+                entry.update(target={"app": app.get_id()}, name=app.get_display_name())
+                window = app.get_startup_wm_class()
+                focus = shutil.which("omarchy-hyprland-focus-app")
+                if window and focus and os.getenv("HYPRLAND_INSTANCE_SIGNATURE"):
+                    subprocess.run([focus, "^" + re.escape(window) + "$"], check=False)
+                continue
+        except (
+            GLib.Error,
+            TypeError,
+            KeyError,
+            AttributeError,
+            ValueError,
+            re.error,
+        ) as error:
+            print(f"Switchyard: {error}", file=sys.stderr)
+            if test:
+                print(BROWSER)
+                continue
+        remaining.append(url)
+    if not test and settings.get("logHistory", True):
+        try:
+            data.record(entries)
+        except (OSError, ValueError, TypeError) as error:
+            print(f"Switchyard history: {error}", file=sys.stderr)
+    if not test and (remaining or not args):
+        os.execvp(BROWSER, [BROWSER, *remaining])
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

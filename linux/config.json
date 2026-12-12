@@ -1,0 +1,9 @@
+{
+  "rules": [
+    {
+      "name": "Tableau-kaarten",
+      "patterns": ["^https://tableau\\.hyphae\\.nl(?::443)?/(?!auth/|api/)[a-z][a-z0-9]{1,5}/[0-9]+/?(?:[?#]|$)"],
+      "target": {"app": "hyphae-tableau.desktop"}
+    }
+  ]
+}

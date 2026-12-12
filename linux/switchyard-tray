@@ -1,0 +1,80 @@
+#!/usr/bin/python
+import subprocess
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("AyatanaAppIndicator3", "0.1")
+from gi.repository import AyatanaAppIndicator3 as Tray
+from gi.repository import GLib, Gtk
+
+GLib.set_application_name("Switchyard")
+home = Path.home()
+config = home / ".config/switchyard/config.json"
+router = home / ".local/bin/switchyard"
+icon = home / ".local/share/icons/hicolor/scalable/apps/switchyard.svg"
+
+
+def test_link(_):
+    dialog = Gtk.Dialog(title="Switchyard", default_width=460)
+    dialog.add_button("Sluiten", Gtk.ResponseType.CLOSE)
+    box = dialog.get_content_area()
+    box.set_border_width(18)
+    box.set_spacing(12)
+    entry = Gtk.Entry(placeholder_text="Plak een link om de bestemming te testen")
+    result = Gtk.Label(xalign=0, wrap=True)
+
+    def check(*args):
+        url = entry.get_text().strip()
+        if not url.lower().startswith(("https://", "http://")):
+            result.set_text("Vul een http- of https-link in.")
+            return
+        run = subprocess.run([router, "--test", url], capture_output=True, text=True)
+        name = run.stdout.strip()
+        result.set_text(
+            "Controleer de regels in config.json."
+            if run.stderr or run.returncode
+            else "Bestemming → "
+            + {
+                "omarchy-launch-browser": "Standaardbrowser van Omarchy",
+                "hyphae-tableau.desktop": "Tableau",
+            }.get(name, name)
+        )
+
+    entry.connect("activate", check)
+    button = Gtk.Button(label="Test zonder te openen")
+    button.connect("clicked", check)
+    for widget in (entry, button, result):
+        box.add(widget)
+    dialog.show_all()
+    dialog.run()
+    dialog.destroy()
+
+
+import switchyard_ui as ui
+
+indicator = Tray.Indicator.new(
+    "switchyard", str(icon), Tray.IndicatorCategory.APPLICATION_STATUS
+)
+indicator.set_title("Switchyard")
+menu = Gtk.Menu()
+for label, action in [
+    ("Geschiedenis…", lambda _: ui.show()),
+    ("Regels…", lambda _: ui.show(1)),
+    ("Link testen…", test_link),
+    (
+        "Configuratiebestand openen…",
+        lambda _: subprocess.Popen(["omarchy-launch-editor", config]),
+    ),
+]:
+    item = Gtk.MenuItem(label=label)
+    if action:
+        item.connect("activate", action)
+    else:
+        item.set_sensitive(False)
+    menu.append(item)
+menu.show_all()
+indicator.set_menu(menu)
+indicator.set_status(Tray.IndicatorStatus.ACTIVE)
+Gtk.main()
