@@ -23,17 +23,31 @@ chmod +x "$tmp/omarchy"
 ./install-tray-toggle.sh
 ./install-tray-toggle.sh
 [[ $(cat "$tmp/restarts") == restart ]]
+# Upgrade a widget with only the original click patch, then repeat.
+widget="$HOME/.config/omarchy/plugins/$USER.tray/Tray.qml"
+cp "$widget" "$tmp/expected"
+patch -s -R -F0 "$widget" < tray-tooltip.diff
+./install-tray-toggle.sh
+./install-tray-toggle.sh
+cmp "$widget" "$tmp/expected"
+[[ $(wc -l < "$tmp/restarts") == 2 ]]
 cd "$tmp"
 python - <<'PY'
 from pathlib import Path
 src=(Path.home()/'.config/omarchy/plugins/tester.tray/Tray.qml').read_text()
 methods=src[src.index('  function close()'):src.index('  function trayIconSource')]
-clicks=src[src.index('      onPressed: function(mouse)'):src.index('      onWheel: function(wheel)')]
+clicks=src[src.index('      onEntered:',src.index('  component TrayItem:')):src.index('      onWheel: function(wheel)')]
+hover=src[src.index('    readonly property bool tooltipHovered:',src.index('  component TrayItem:')):src.rindex('  }')]
 Path('tst_menu.qml').write_text('''import QtQuick
 import QtTest
 Item {
  id: root
- width:100; height:100
+ width:150; height:100
+ property var bar: root
+ property bool tooltipShown: false
+ function trayTooltip(item) { return item.id }
+ function showTooltip(anchor, text) { tooltipShown=true }
+ function hideTooltip(anchor) { tooltipShown=false }
  property bool trayMenuOpen:false
  property bool managePopupOpen:false
  property var activeTrayItem:null
@@ -42,20 +56,41 @@ Item {
 ''' + methods + '''
  Item {
  id:trayItemRoot
- anchors.fill:parent
+ width:100; height:100
  property var modelData: ({id:"switchyard",onlyMenu:true,menu:true,hasMenu:true})
  function displayMenu(mouse) { root.openTrayMenu(modelData,trayItemRoot,mouse) }
  MouseArea {
  id: mouseArea
  anchors.fill:parent
  acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+ hoverEnabled:true
 ''' + clicks + '''
  }
+''' + hover + '''
  }
  TestCase {
  name:"Switchyard"
  when:windowShown
  function init() {root.close()}
+ function test_tooltip_data() {
+ return [{tag:"left",button:Qt.LeftButton},{tag:"right",button:Qt.RightButton}]
+ }
+ function test_tooltip(data) {
+ mouseMove(root,130,10)
+ verify(!root.tooltipShown)
+ mouseMove(mouseArea,10,10)
+ verify(root.tooltipShown)
+ mouseClick(mouseArea,10,10,data.button)
+ verify(root.trayMenuOpen)
+ verify(!root.tooltipShown)
+ mouseMove(root,130,10)
+ mouseMove(mouseArea,10,10)
+ verify(!root.tooltipShown)
+ root.close()
+ verify(root.tooltipShown)
+ mouseMove(root,130,10)
+ verify(!root.tooltipShown)
+ }
  function test_left() {
  mouseClick(mouseArea,10,10)
  verify(root.trayMenuOpen)

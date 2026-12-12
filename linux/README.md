@@ -25,20 +25,23 @@ router in `~/.local/bin/`, and starts the tray service at each login. Running it
 again keeps your rules and history. The icon with branching arrows may be in the
 collapsed tray drawer. Pin it there if you want it always visible.
 
-### Close the menu with a second click
+### Toggle the menu and hide its tooltip
 
 Run `./linux/install.sh --tray-toggle` to install Switchyard with this behavior.
 For an existing installation, run `./linux/install-tray-toggle.sh` alone.
 This optional step requires `patch` and `jq`. It clones Omarchy's tray widget
 if needed, applies a Switchyard-only change to the user copy, and restarts the
-shell once. Both left and right clicks then toggle the menu. Repeating the
-command skips an already patched widget.
+shell once. Both left and right clicks then toggle the menu. The Switchyard
+tooltip appears only while you hover over its icon with the menu closed.
+Run the same command to upgrade a previous click-only patch. If the widget
+already has both changes, the installer skips the restart.
 
 The clone is local and does not automatically inherit future Omarchy tray
 updates. If the patch no longer applies, the installer leaves the widget code
 unchanged. To undo just this change, run the following from the repository root:
 
 ```sh
+patch -R -F0 "$HOME/.config/omarchy/plugins/$USER.tray/Tray.qml" < linux/tray-tooltip.diff
 patch -R -F0 "$HOME/.config/omarchy/plugins/$USER.tray/Tray.qml" < linux/tray-toggle.patch
 omarchy restart shell
 ```
