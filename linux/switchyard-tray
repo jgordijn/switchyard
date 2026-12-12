@@ -5,8 +5,8 @@ from pathlib import Path
 import gi
 
 gi.require_version("Gtk", "3.0")
-gi.require_version("AyatanaAppIndicator3", "0.1")
-from gi.repository import AyatanaAppIndicator3 as Tray
+gi.require_version("Dbusmenu", "0.4")
+from gi.repository import Dbusmenu, Gio
 from gi.repository import GLib, Gtk
 
 GLib.set_application_name("Switchyard")
@@ -54,11 +54,62 @@ def test_link(_):
 
 import switchyard_ui as ui
 
-indicator = Tray.Indicator.new(
-    "switchyard", str(icon), Tray.IndicatorCategory.APPLICATION_STATUS
+# Publish ItemIsMenu so Omarchy opens its native tray menu on either button.
+path = "/StatusNotifierItem"
+interface = "org.kde.StatusNotifierItem"
+properties = {
+    "Id": ("s", "switchyard"),
+    "Title": ("s", "Switchyard"),
+    "Category": ("s", "ApplicationStatus"),
+    "Status": ("s", "Active"),
+    "IconName": ("s", str(icon)),
+    "Menu": ("o", "/Menu"),
+    "ItemIsMenu": ("b", True),
+}
+xml = "".join(
+    f'<property name="{name}" type="{kind}" access="read"/>'
+    for name, (kind, _) in properties.items()
 )
-indicator.set_title("Switchyard")
-menu = Gtk.Menu()
+info = Gio.DBusNodeInfo.new_for_xml(
+    f'<node><interface name="{interface}">{xml}'
+    '<method name="Activate"><arg type="i" direction="in"/>'
+    '<arg type="i" direction="in"/></method></interface></node>'
+)
+
+
+def get_property(bus, sender, path, interface, name):
+    return GLib.Variant(*properties[name])
+
+
+def activate(bus, sender, path, interface, method, args, invocation):
+    # Fallback for hosts that ignore ItemIsMenu.
+    invocation.return_value(None)
+    ui.show()
+
+
+def register(bus, name, owner):
+    bus.call(
+        name,
+        "/StatusNotifierWatcher",
+        name,
+        "RegisterStatusNotifierItem",
+        GLib.Variant("(s)", (path,)),
+        None,
+        Gio.DBusCallFlags.NONE,
+        3000,
+        None,
+        lambda connection, result: connection.call_finish(result),
+    )
+
+
+def run_action(item, timestamp, callback):
+    callback(item)
+
+
+bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+bus.register_object(path, info.interfaces[0], activate, get_property, None)
+server = Dbusmenu.Server.new("/Menu")
+root = Dbusmenu.Menuitem.new()
 for label, action in [
     ("Geschiedenis…", lambda _: ui.show()),
     ("Regels…", lambda _: ui.show(1)),
@@ -68,13 +119,12 @@ for label, action in [
         lambda _: subprocess.Popen(["omarchy-launch-editor", config]),
     ),
 ]:
-    item = Gtk.MenuItem(label=label)
-    if action:
-        item.connect("activate", action)
-    else:
-        item.set_sensitive(False)
-    menu.append(item)
-menu.show_all()
-indicator.set_menu(menu)
-indicator.set_status(Tray.IndicatorStatus.ACTIVE)
+    item = Dbusmenu.Menuitem.new()
+    item.property_set("label", label)
+    item.connect("item-activated", run_action, action)
+    root.child_append(item)
+server.set_root(root)
+Gio.bus_watch_name_on_connection(
+    bus, "org.kde.StatusNotifierWatcher", Gio.BusNameWatcherFlags.NONE, register, None
+)
 Gtk.main()

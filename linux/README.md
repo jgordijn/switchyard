@@ -9,7 +9,7 @@ through `omarchy-launch-browser` and follow your usual browser preference.
 
 Run this from the repository root in an Omarchy session with the standard
 per-user `omarchy-browser.desktop` launcher and a working user systemd instance.
-The Arch packages used are `python`, `python-gobject`, `gtk3`, `libayatana-appindicator`,
+The Arch packages used are `python`, `python-gobject`, `gtk3`, `libdbusmenu-glib`,
 `libpsl` and `desktop-file-utils`. Run as your own user.
 
 ```sh
@@ -22,7 +22,27 @@ router in `~/.local/bin/`, and starts the tray service at each login. Running it
 again keeps your rules and history. The icon with branching arrows may be in the
 collapsed tray drawer. Pin it there if you want it always visible.
 
+### Close the menu with a second click
+
+Run `./linux/install.sh --tray-toggle` to install Switchyard with this behavior.
+For an existing installation, run `./linux/install-tray-toggle.sh` alone.
+This optional step requires `patch` and `jq`. It clones Omarchy's tray widget
+if needed, applies a Switchyard-only change to the user copy, and restarts the
+shell once. Both left and right clicks then toggle the menu. Repeating the
+command skips an already patched widget.
+
+The clone is local and does not automatically inherit future Omarchy tray
+updates. If the patch no longer applies, the installer leaves the widget code
+unchanged. To undo just this change, run the following from the repository root:
+
+```sh
+patch -R -F0 "$HOME/.config/omarchy/plugins/$USER.tray/Tray.qml" < linux/tray-toggle.patch
+omarchy restart shell
+```
+
 ## Use the Dutch tray menu
+
+Left-click or right-click the branching arrows to open the same menu.
 
 - **Geschiedenis** shows links, their destinations and the matching rule. Search,
   group by domain or show only unmatched links. **Vanuit** identifies the calling
@@ -51,10 +71,13 @@ set `"logHistory": false` in the configuration before opening links.
 ```sh
 ./linux/test.sh
 ./linux/test.sh --ui
+./linux/test-tray-toggle.sh
 ```
 
 The tests use temporary launchers and a simulated systemd command. The UI test
-also needs a graphical session and briefly opens GTK windows.
+also needs a graphical session and briefly opens GTK windows. The tray test
+requires Omarchy's installed tray widget and Qt 6's QML test runner. It uses
+a temporary clone and tests the click handlers offscreen.
 
 ## Restore Omarchy's launcher
 

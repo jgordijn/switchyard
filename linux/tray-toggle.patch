@@ -1,0 +1,20 @@
+--- Tray.qml
++++ Tray.qml
+@@ -146,5 +146,9 @@
+   function openTrayMenu(item, anchorItem, mouse) {
+     if (!item) return
+-
++    if (item.id === "switchyard" && trayMenuOpen && activeTrayItem === item) {
++      close()
++      return
++    }
++
+     // Apps that draw their own context menu (Windows apps under Wine) publish
+     // no D-Bus menu, and Quickshell can only show D-Bus menus. Ask the app
+@@ -996,2 +1000,6 @@
+       onDoubleClicked: function(mouse) {
++        if (mouse.button === Qt.LeftButton && trayItemRoot.modelData.id === "switchyard") {
++          trayItemRoot.displayMenu(mouse)
++          return
++        }
+         if (mouse.button === Qt.LeftButton && TrayModel.activatesOnDoubleClick(trayItemRoot.modelData))

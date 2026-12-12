@@ -1,6 +1,10 @@
 #!/bin/bash
 # Keep Omarchy's own browser selection and replace only its per-user dispatcher.
 set -euo pipefail
+if (( $# > 1 )) || [[ -n ${1:-} && $1 != --tray-toggle ]]; then
+    echo "Usage: $0 [--tray-toggle]" >&2
+    exit 2
+fi
 cd "$(dirname "$0")"
 bin="$HOME/.local/bin"
 config="$HOME/.config/switchyard"
@@ -15,8 +19,8 @@ done
 /usr/bin/python - <<'PY'
 import gi
 gi.require_version("Gtk", "3.0")
-gi.require_version("AyatanaAppIndicator3", "0.1")
-from gi.repository import Gtk, GioUnix, AyatanaAppIndicator3
+gi.require_version("Dbusmenu", "0.4")
+from gi.repository import Gtk, GioUnix, Dbusmenu
 import switchyard_data
 PY
 
@@ -45,3 +49,6 @@ systemctl --user restart switchyard-tray.service
 install -m644 "$tmp/omarchy-browser.desktop" "$entry"
 update-desktop-database "$apps"
 echo "Switchyard installed. Open the tray drawer to find its branching arrows."
+if [[ ${1:-} == --tray-toggle ]]; then
+    ./install-tray-toggle.sh
+fi
