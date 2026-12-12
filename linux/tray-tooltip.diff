@@ -8,15 +8,8 @@
 +      onExited: if (root.bar && modelData.id !== "switchyard") root.bar.hideTooltip(trayItemRoot)
        onPressed: function(mouse) {
          if (mouse.button === Qt.RightButton) {
-@@ -1013,3 +1013,11 @@
-     readonly property bool tooltipHovered: visible && opacity > 0 && mouseArea.containsMouse
-+      && (modelData.id !== "switchyard" || !root.trayMenuOpen)
-+    onTooltipHoveredChanged: {
-+      if (!root.bar || modelData.id !== "switchyard") return
-+      if (tooltipHovered)
-+        root.bar.showTooltip(trayItemRoot, root.trayTooltip(modelData))
-+      else
-+        root.bar.hideTooltip(trayItemRoot)
-+    }
+@@ -1013,3 +1013,3 @@
+-    readonly property bool tooltipHovered: visible && opacity > 0 && mouseArea.containsMouse
++    readonly property bool tooltipHovered: modelData.id !== "switchyard" && visible && opacity > 0 && mouseArea.containsMouse
    }
  }

@@ -32,7 +32,7 @@ For an existing installation, run `./linux/install-tray-toggle.sh` alone.
 This optional step requires `patch` and `jq`. It clones Omarchy's tray widget
 if needed, applies a Switchyard-only change to the user copy, and restarts the
 shell once. Both left and right clicks then toggle the menu. The Switchyard
-tooltip appears only while you hover over its icon with the menu closed.
+icon has no tooltip. Other tray icons keep their usual tooltips.
 Run the same command to upgrade a previous click-only patch. If the widget
 already has both changes, the installer skips the restart.
 

@@ -79,7 +79,7 @@ Item {
  mouseMove(root,130,10)
  verify(!root.tooltipShown)
  mouseMove(mouseArea,10,10)
- verify(root.tooltipShown)
+ verify(!root.tooltipShown)
  mouseClick(mouseArea,10,10,data.button)
  verify(root.trayMenuOpen)
  verify(!root.tooltipShown)
@@ -87,9 +87,18 @@ Item {
  mouseMove(mouseArea,10,10)
  verify(!root.tooltipShown)
  root.close()
+ verify(!root.tooltipShown)
+ mouseMove(root,130,10)
+ verify(!root.tooltipShown)
+ }
+ function test_other_icon() {
+ mouseMove(root,130,10)
+ trayItemRoot.modelData={id:"other"}
+ mouseMove(mouseArea,10,10)
  verify(root.tooltipShown)
  mouseMove(root,130,10)
  verify(!root.tooltipShown)
+ trayItemRoot.modelData={id:"switchyard",onlyMenu:true,menu:true,hasMenu:true}
  }
  function test_left() {
  mouseClick(mouseArea,10,10)
